@@ -75,7 +75,7 @@ gcloud run deploy $FRONTEND_NAME \
     --region $REGION \
     --project $PROJECT_ID \
     --allow-unauthenticated \
-    --set-build-env-vars="VITE_BACKEND_URL=$BACKEND_URL"
+    --set-build-env-vars="VITE_BACKEND_URL=$BACKEND_URL,VITE_SUPABASE_URL=$SUPABASE_URL,VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
 
 rm Dockerfile
 

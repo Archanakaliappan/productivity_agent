@@ -59,7 +59,121 @@
   * {
     @apply border-border;
   }
-  body {
-    @apply bg-background text-foreground;
+}
+
+@layer utilities {
+  .animate-star-twinkle {
+    animation: twinkle var(--twinkle-duration, 3s) ease-in-out infinite;
   }
+  .animate-mist-drift {
+    animation: mistDrift 45s linear infinite;
+  }
+  .animate-bird-fly {
+    animation: birdFly 25s linear infinite;
+  }
+  .animate-bird-fly-delayed {
+    animation: birdFly 25s linear infinite 12s;
+  }
+  .animate-wing-flap {
+    animation: wingFlap 0.4s ease-in-out infinite alternate;
+  }
+  .animate-squirrel-peek {
+    animation: squirrelPeek 12s ease-in-out infinite;
+  }
+  .animate-flicker {
+    animation: flicker 0.1s infinite alternate;
+  }
+  .animate-steam {
+    animation: steam 4s ease-in-out infinite;
+  }
+  .animate-steam-2 {
+    animation: steam 4s ease-in-out infinite 1.3s;
+  }
+  .animate-steam-3 {
+    animation: steam 4s ease-in-out infinite 2.6s;
+  }
+  .animate-write {
+    animation: write 3s ease-in-out infinite;
+  }
+  .animate-blink {
+    animation: blink 4s infinite;
+  }
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .animate-float-slow {
+    animation: float 8s ease-in-out infinite 1s;
+  }
+  .animate-breathe {
+    animation: breathe 5s ease-in-out infinite;
+  }
+  .animate-particle-float {
+    animation: particleFloat var(--float-duration, 12s) linear infinite;
+  }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes mistDrift {
+  from { transform: translateX(-20%); }
+  to { transform: translateX(20%); }
+}
+
+@keyframes birdFly {
+  from { transform: translate(-100px, 150px) rotate(-10deg); }
+  to { transform: translate(1300px, 100px) rotate(10deg); }
+}
+
+@keyframes wingFlap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.5); }
+}
+
+@keyframes squirrelPeek {
+  0%, 100% { transform: translateY(0); }
+  5%, 15% { transform: translateY(-20px); }
+  20%, 95% { transform: translateY(0); }
+}
+
+@keyframes flicker {
+  0% { opacity: 0.95; }
+  100% { opacity: 1; }
+}
+
+@keyframes steam {
+  0% { transform: translateY(0) scaleX(1); opacity: 0; }
+  50% { transform: translateY(-50px) scaleX(1.2); opacity: 0.5; }
+  100% { transform: translateY(-120px) scaleX(1.5); opacity: 0; }
+}
+
+@keyframes write {
+  0%, 100% { transform: rotate(0deg) translate(0, 0); }
+  25% { transform: rotate(-5deg) translate(-5px, 2px); }
+  50% { transform: rotate(3deg) translate(3px, -1px); }
+  75% { transform: rotate(-2deg) translate(-2px, 3px); }
+}
+
+@keyframes blink {
+  0%, 95%, 100% { transform: scaleY(0); }
+  98% { transform: scaleY(1); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+@keyframes particleFloat {
+  from { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.6; }
+  to { transform: translateY(-100vh) translateX(50px); opacity: 0; }
 }
