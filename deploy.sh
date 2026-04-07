@@ -41,7 +41,8 @@ if ! gcloud secrets describe sa-key --project=$PROJECT_ID >/dev/null 2>&1; then
     fi
     gcloud secrets create sa-key --data-file="sa-key.json" --project=$PROJECT_ID
 else
-    echo "✅ Secret 'sa-key' already exists."
+    echo "✅ Secret 'sa-key' already exists. Updating with latest local file..."
+    gcloud secrets versions add sa-key --data-file="sa-key.json" --project=$PROJECT_ID
 fi
 
 # 3. Deploy Backend
@@ -56,7 +57,8 @@ gcloud run deploy $BACKEND_NAME \
     --project $PROJECT_ID \
     --allow-unauthenticated \
     --set-secrets="/app/secrets/sa-key.json=sa-key:latest" \
-    --set-env-vars="SA_KEY_PATH=/app/secrets/sa-key.json,OPENAI_API_KEY=$OPENAI_API_KEY,GROK_API_KEY=$GROK_API_KEY,GEMINI_API_KEY=$GEMINI_API_KEY,SUPABASE_URL=$SUPABASE_URL,SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+    --set-env-vars="SA_KEY_PATH=/app/secrets/sa-key.json,OPENAI_API_KEY=$OPENAI_API_KEY,GROK_API_KEY=$GROK_API_KEY,GEMINI_API_KEY=$GEMINI_API_KEY,SUPABASE_URL=$SUPABASE_URL,SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" \
+    --quiet
 
 # Clean up
 rm Dockerfile

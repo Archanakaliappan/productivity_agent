@@ -62,20 +62,27 @@ SCOPES = ['https://www.googleapis.com/auth/calendar.events']
 # Load Service Account credentials
 SA_KEY_PATH = os.getenv("SA_KEY_PATH", "sa-key.json")
 creds = None
+calendar_service = None
 
-if os.path.exists(SA_KEY_PATH):
-    creds = service_account.Credentials.from_service_account_file(
-        SA_KEY_PATH, scopes=SCOPES
-    )
-elif os.path.exists("token.pickle"):
-    # Fallback to local token for development
-    with open("token.pickle", "rb") as token:
-        creds = pickle.load(token)
+try:
+    if os.path.exists(SA_KEY_PATH):
+        print(f"📄 Loading service account from {SA_KEY_PATH}...")
+        creds = service_account.Credentials.from_service_account_file(
+            SA_KEY_PATH, scopes=SCOPES
+        )
+    elif os.path.exists("token.pickle"):
+        print("📄 Loading token.pickle fallback...")
+        with open("token.pickle", "rb") as token:
+            creds = pickle.load(token)
 
-if creds:
-    calendar_service = build('calendar', 'v3', credentials=creds)
-else:
-    print("⚠️ WARNING: No Google Calendar credentials found. Calendar features will fail.")
+    if creds:
+        calendar_service = build('calendar', 'v3', credentials=creds)
+        print("📅 Google Calendar service initialized successfully.")
+    else:
+        print("⚠️ WARNING: No Google Calendar credentials found. Calendar features will fail.")
+except Exception as e:
+    print(f"❌ CRITICAL ERROR initializing Google Calendar: {e}")
+    print("⚠️ App will continue to start, but Calendar features are DISABLED.")
     calendar_service = None
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
