@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query, Header, Request
+from fastapi import FastAPI, HTTPException, Query, Header, Request, status
 from pydantic import BaseModel
 from dotenv import load_dotenv
 import os
@@ -8,9 +8,8 @@ import pytz
 from openai import OpenAI
 from google import genai as google_genai
 from google.genai.types import GenerateContentConfig
-from google_auth_oauthlib.flow import InstalledAppFlow
+from google.oauth2 import service_account
 from googleapiclient.discovery import build
-from google.auth.transport.requests import Request
 import pickle
 from pathlib import Path
 
@@ -23,41 +22,61 @@ app = FastAPI(title="Multi-Agent Productivity Assistant - Backend (Grok + Gemini
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        os.getenv("FRONTEND_URL", "http://localhost:5173"),
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ====================== GROK SETUP ======================
-grok_client = OpenAI(
-    api_key=os.getenv("GROK_API_KEY"),
-    base_url="https://api.x.ai/v1"
-)
+# ====================== LAZY INITIALIZATION ======================
+def get_grok_client():
+    api_key = os.getenv("OPENAI_API_KEY") or os.getenv("GROK_API_KEY")
+    if not api_key:
+        print("⚠️ WARNING: OPENAI_API_KEY is missing. Grok disabled.")
+        return None
+    try:
+        return OpenAI(api_key=api_key, base_url="https://api.x.ai/v1")
+    except Exception as e:
+        print(f"⚠️ GROK CLIENT INIT ERROR: {e}")
+        return None
 
-# ====================== GEMINI FALLBACK SETUP ======================
-gemini_client = google_genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+def get_gemini_client():
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        print("⚠️ WARNING: GEMINI_API_KEY is missing. Gemini disabled.")
+        return None
+    try:
+        return google_genai.Client(api_key=api_key)
+    except Exception as e:
+        print(f"⚠️ GEMINI INIT ERROR: {e}")
+        return None
 
 # ====================== GOOGLE CALENDAR SETUP ======================
 KOLKATA_TZ = pytz.timezone('Asia/Kolkata')
 SCOPES = ['https://www.googleapis.com/auth/calendar.events']
-token_path = Path("token.pickle")
+
+# Load Service Account credentials
+SA_KEY_PATH = os.getenv("SA_KEY_PATH", "sa-key.json")
 creds = None
 
-if token_path.exists():
-    with open(token_path, "rb") as token:
+if os.path.exists(SA_KEY_PATH):
+    creds = service_account.Credentials.from_service_account_file(
+        SA_KEY_PATH, scopes=SCOPES
+    )
+elif os.path.exists("token.pickle"):
+    # Fallback to local token for development
+    with open("token.pickle", "rb") as token:
         creds = pickle.load(token)
 
-if not creds or not creds.valid:
-    if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-    else:
-        flow = InstalledAppFlow.from_client_secrets_file("credentials.json", SCOPES)
-        creds = flow.run_local_server(port=0)
-    with open(token_path, "wb") as token:
-        pickle.dump(creds, token)
-
-calendar_service = build('calendar', 'v3', credentials=creds)
+if creds:
+    calendar_service = build('calendar', 'v3', credentials=creds)
+else:
+    print("⚠️ WARNING: No Google Calendar credentials found. Calendar features will fail.")
+    calendar_service = None
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY")
@@ -169,7 +188,10 @@ async def process_task(input_data: UserInput):
     try:
         # Try Grok first
         try:
-            response = grok_client.chat.completions.create(
+            client = get_grok_client()
+            if not client:
+                raise Exception("Grok client unavailable")
+            response = client.chat.completions.create(
                 model="grok-beta",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.1,
@@ -181,7 +203,10 @@ async def process_task(input_data: UserInput):
         except Exception as grok_error:
             print(f"Grok failed: {grok_error}. Falling back to Gemini...")
             # Fallback to Gemini
-            gemini_response = gemini_client.models.generate_content(
+            g_client = get_gemini_client()
+            if not g_client:
+                raise Exception("Both AI providers are unavailable/missing keys.")
+            gemini_response = g_client.models.generate_content(
                 model="gemini-2.5-flash-lite",
                 contents=[prompt],
                 config=GenerateContentConfig(
@@ -337,6 +362,10 @@ async def get_all_tasks(x_user_id: str = Header(None)):
         if resp.status_code == 200:
             return resp.json()
         return {"error": "Failed to fetch tasks"}
+
+@app.get("/health")
+async def health():
+    return {"status": "healthy", "timestamp": datetime.now().isoformat()}
 
 @app.get("/")
 async def root():

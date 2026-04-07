@@ -3,10 +3,17 @@
 set -e
 
 # --- CONFIGURATION ---
-PROJECT_ID="productivity-assistant-492209"
+PROJECT_ID="productivityagent-492608"
 REGION="us-central1"
 BACKEND_NAME="agent-backend"
 FRONTEND_NAME="agent-frontend"
+
+# Load environment variables from .env to make them available to gcloud
+if [ -f .env ]; then
+  set -a
+  source .env
+  set +a
+fi
 
 echo "--------------------------------------------------------"
 echo "🚀 Cloud Run Deployment: $PROJECT_ID"
@@ -39,28 +46,36 @@ fi
 
 # 3. Deploy Backend
 echo "📦 Deploying Backend ($BACKEND_NAME)..."
+# Ensure the correct Dockerfile is used by copying it
+cp Dockerfile.backend Dockerfile
+
 # Using placeholders for keys - these should be set via environment or secret manager in a real scenario
 gcloud run deploy $BACKEND_NAME \
     --source . \
-    --dockerfile Dockerfile.backend \
     --region $REGION \
     --project $PROJECT_ID \
     --allow-unauthenticated \
     --set-secrets="/app/secrets/sa-key.json=sa-key:latest" \
-    --set-env-vars="GEMINI_API_KEY=AIzaSyAxRK0u9k10i3UGoEtdni3_PRRAWdA230g,SUPABASE_URL=https://gfdqlowczglkcbugynky.supabase.co,SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdmZHFsb3djemdsa2NidWd5bmt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxODUzNzIsImV4cCI6MjA5MDc2MTM3Mn0.w8Tq-5mGSdCkTX0J2oYR6oaZm7KuEti8mxn4Us3U7T0"
+    --set-env-vars="SA_KEY_PATH=/app/secrets/sa-key.json,OPENAI_API_KEY=$OPENAI_API_KEY,GROK_API_KEY=$GROK_API_KEY,GEMINI_API_KEY=$GEMINI_API_KEY,SUPABASE_URL=$SUPABASE_URL,SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+
+# Clean up
+rm Dockerfile
 
 BACKEND_URL=$(gcloud run services describe $BACKEND_NAME --region $REGION --project=$PROJECT_ID --format='value(status.url)')
 echo "🌐 Backend URL: $BACKEND_URL"
 
 # 4. Deploy Frontend
 echo "📦 Deploying Frontend ($FRONTEND_NAME)..."
+cp Dockerfile.frontend Dockerfile
+
 gcloud run deploy $FRONTEND_NAME \
     --source . \
-    --dockerfile Dockerfile.frontend \
     --region $REGION \
     --project $PROJECT_ID \
     --allow-unauthenticated \
     --set-build-env-vars="VITE_BACKEND_URL=$BACKEND_URL"
+
+rm Dockerfile
 
 FRONTEND_URL=$(gcloud run services describe $FRONTEND_NAME --region $REGION --project=$PROJECT_ID --format='value(status.url)')
 echo "🌐 Frontend URL: $FRONTEND_URL"
