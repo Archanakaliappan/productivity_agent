@@ -16,8 +16,11 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
-# Inject the backend URL into the Vite build
-RUN VITE_BACKEND_URL=$VITE_BACKEND_URL npm run build
+# Inject the backend URL and Supabase config into the Vite build
+RUN VITE_BACKEND_URL=$VITE_BACKEND_URL \
+    VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY \
+    npm run build
 
 # Stage 2: Serve with Nginx
 FROM nginx:alpine
