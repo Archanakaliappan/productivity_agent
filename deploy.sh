@@ -15,6 +15,18 @@ if [ -f .env ]; then
   set +a
 fi
 
+# --- STRICT VALIDATION ---
+echo "🔍 Validating environment..."
+if [[ -z "$SUPABASE_URL" ]]; then
+    echo "❌ ERROR: SUPABASE_URL is not set! Please check your .env file in Cloud Shell."
+    exit 1
+fi
+if [[ -z "$SUPABASE_ANON_KEY" ]]; then
+    echo "❌ ERROR: SUPABASE_ANON_KEY is not set! Please check your .env file in Cloud Shell."
+    exit 1
+fi
+echo "✅ Environment variables loaded successfully."
+
 echo "--------------------------------------------------------"
 echo "🚀 Cloud Run Deployment: $PROJECT_ID"
 echo "--------------------------------------------------------"

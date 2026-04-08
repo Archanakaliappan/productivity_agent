@@ -20,6 +20,7 @@ COPY frontend/ ./
 # Explicitly move the config file and verify it's not empty
 RUN if [ -f env_config.txt ]; then \
         mv env_config.txt .env && \
+        echo "✅ .env file created. First 5 chars of URL: $(cut -c 1-20 .env | grep -o 'https://[^ ]*')" && \
         if [ ! -s .env ]; then echo "❌ Build Error: .env file is empty!"; exit 1; fi \
     else \
         echo "❌ Build Error: env_config.txt not found!"; exit 1; \
