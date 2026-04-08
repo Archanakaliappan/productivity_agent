@@ -69,11 +69,18 @@ echo "🌐 Backend URL: $BACKEND_URL"
 # 4. Deploy Frontend
 echo "📦 Preparing Frontend build environment..."
 # Create a temporary .env file that Vite will use during the build inside Docker
-cat <<EOF > frontend/.env.deploy
+cat <<EOF > frontend/env_config.txt
 VITE_BACKEND_URL=$BACKEND_URL
 VITE_SUPABASE_URL=$SUPABASE_URL
 VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
 EOF
+
+# Verify the file was created with content
+if [ -s "frontend/env_config.txt" ]; then
+    echo "✅ Created frontend/env_config.txt successfully."
+else
+    echo "⚠️ WARNING: frontend/env_config.txt is empty or missing! Deployment may fail."
+fi
 
 echo "📦 Deploying Frontend ($FRONTEND_NAME)..."
 cp Dockerfile.frontend Dockerfile
@@ -87,7 +94,7 @@ gcloud run deploy $FRONTEND_NAME \
 
 # Cleanup temporary files
 rm Dockerfile
-rm frontend/.env.deploy
+rm frontend/env_config.txt
 
 FRONTEND_URL=$(gcloud run services describe $FRONTEND_NAME --region $REGION --project=$PROJECT_ID --format='value(status.url)')
 echo "🌐 Frontend URL: $FRONTEND_URL"

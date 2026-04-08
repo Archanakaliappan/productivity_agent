@@ -17,8 +17,13 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
-# Use the temporary deployment env file if it exists
-RUN if [ -f .env.deploy ]; then mv .env.deploy .env; fi
+# Explicitly move the config file and verify it's not empty
+RUN if [ -f env_config.txt ]; then \
+        mv env_config.txt .env && \
+        if [ ! -s .env ]; then echo "❌ Build Error: .env file is empty!"; exit 1; fi \
+    else \
+        echo "❌ Build Error: env_config.txt not found!"; exit 1; \
+    fi
 
 # Build the production bundle
 RUN npm run build
