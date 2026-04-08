@@ -17,6 +17,9 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
+# Use the temporary deployment env file if it exists
+RUN if [ -f .env.deploy ]; then mv .env.deploy .env; fi
+
 # Build the production bundle
 RUN npm run build
 

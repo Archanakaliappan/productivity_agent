@@ -67,20 +67,27 @@ BACKEND_URL=$(gcloud run services describe $BACKEND_NAME --region $REGION --proj
 echo "🌐 Backend URL: $BACKEND_URL"
 
 # 4. Deploy Frontend
+echo "📦 Preparing Frontend build environment..."
+# Create a temporary .env file that Vite will use during the build inside Docker
+cat <<EOF > frontend/.env.deploy
+VITE_BACKEND_URL=$BACKEND_URL
+VITE_SUPABASE_URL=$SUPABASE_URL
+VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+EOF
+
 echo "📦 Deploying Frontend ($FRONTEND_NAME)..."
 cp Dockerfile.frontend Dockerfile
 
-# Building with gcloud run deploy --source automatically uses the Dockerfile in the current directory
 gcloud run deploy $FRONTEND_NAME \
     --source . \
     --region $REGION \
     --project $PROJECT_ID \
     --allow-unauthenticated \
-    --set-env-vars="VITE_BACKEND_URL=$BACKEND_URL,VITE_SUPABASE_URL=$SUPABASE_URL,VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" \
-    --set-build-env-vars="VITE_BACKEND_URL=$BACKEND_URL,VITE_SUPABASE_URL=$SUPABASE_URL,VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY" \
     --quiet
 
+# Cleanup temporary files
 rm Dockerfile
+rm frontend/.env.deploy
 
 FRONTEND_URL=$(gcloud run services describe $FRONTEND_NAME --region $REGION --project=$PROJECT_ID --format='value(status.url)')
 echo "🌐 Frontend URL: $FRONTEND_URL"
