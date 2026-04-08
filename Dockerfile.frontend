@@ -8,7 +8,7 @@ ARG VITE_BACKEND_URL
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
 
-# Set them as ENV for the build process
+# Set them as ENV for the build process (Vite will pick them up)
 ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
@@ -17,14 +17,6 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
-# Explicitly move the config file and verify it's not empty
-RUN if [ -f env_config.txt ]; then \
-        mv env_config.txt .env && \
-        echo "✅ .env file created. First 5 chars of URL: $(cut -c 1-20 .env | grep -o 'https://[^ ]*')" && \
-        if [ ! -s .env ]; then echo "❌ Build Error: .env file is empty!"; exit 1; fi \
-    else \
-        echo "❌ Build Error: env_config.txt not found!"; exit 1; \
-    fi
 
 # Build the production bundle
 RUN npm run build
@@ -46,5 +38,4 @@ ENV PORT=8080
 EXPOSE 8080
 
 # Use envsubst to replace ${PORT} in the Nginx config at runtime
-# We use shell form to allow envsubst to access the environment
 CMD sh -c "envsubst '\${PORT}' < /etc/nginx/conf.d/default.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"
